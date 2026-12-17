@@ -2,248 +2,673 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>維尼森林鬼抓人</title>
+<title>維尼森林鬼抓人 V4.0</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#204d38;color:#fff5db;font:bold 16px system-ui;text-align:center}
-main{max-width:1000px;margin:auto;padding:12px}
-h1{margin:8px}
-button,select{font:inherit;padding:10px;border:0;border-radius:12px;cursor:pointer}
-button{background:#ffc854;color:#352e19}
-#menu{background:#fff3da;color:#284833;padding:14px;border-radius:20px}
-.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
-.cards button{background:#e8dbbc;padding:4px;font-size:13px}
-.cards img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px}
-.cards .chosen{outline:4px solid #3288cf;background:#d9eaff}
-h3{margin:12px 0 5px}
-#field{width:100%;display:block;border-radius:18px;touch-action:none}
-header{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
-header button{padding:6px}
-p{font-size:14px}
+body{
+ margin:0;
+ text-align:center;
+ background:#153e32;
+ color:#fff6d5;
+ font:bold 16px system-ui;
+ user-select:none;
+ -webkit-user-select:none;
+}
+section,article{
+ background:#fff3d4;
+ color:#284332;
+ padding:16px;
+ border-radius:22px;
+ margin:2vh auto;
+ max-width:740px;
+}
+button,select{
+ font:inherit;
+ background:#ffd266;
+ border:0;
+ border-radius:12px;
+ padding:9px;
+ color:#443411;
+ cursor:pointer;
+}
+button:active{transform:scale(.96)}
+div{
+ display:grid;
+ grid-template-columns:repeat(6,1fr);
+ gap:7px;
+ margin:10px 0;
+}
+div button{
+ padding:3px;
+ background:#efdfbc;
+ font-size:14px;
+}
+div canvas{
+ display:block;
+ width:100%;
+ border-radius:10px;
+}
+.on{
+ outline:4px solid #3287d4;
+ background:#cce8ff;
+}
+main{
+ width:min(99vw,168vh,1400px);
+ margin:auto;
+}
+header{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ margin:5px 0;
+}
+#map{
+ display:block;
+ width:100%;
+ touch-action:none;
+ border-radius:15px;
+ -webkit-touch-callout:none;
+ box-shadow:0 5px 18px #0005;
+}
+#go{
+ font-size:22px;
+ padding:12px 35px;
+ background:#ffbd32;
+}
+aside{
+ position:fixed;
+ inset:0;
+ display:grid;
+ place-items:center;
+ background:#0008;
+}
 [hidden]{display:none!important}
-aside{position:fixed;inset:0;background:#0008;display:grid;place-items:center}
-article{background:#fff3da;color:#284833;padding:24px;border-radius:20px}
-@media(max-width:550px){
- .cards{grid-template-columns:repeat(3,1fr)}
- .cards img{max-height:100px}
- header{font-size:13px}
+footer,p{font-size:14px}
+footer{margin-top:8px}
+#s0{color:#aaddff}
+#s1{color:#ffbca8}
+@media(max-width:600px){
+ div{grid-template-columns:repeat(3,1fr)}
+ header,footer{font-size:12px}
 }
 </style>
-<main>
-<h1>維尼森林鬼抓人</h1>
-<section id="menu">
+
+<section>
+<h1>🍯 維尼森林鬼抓人</h1>
+
 <select id="mode">
- <option value="ai">人機遊戲</option>
- <option value="two">同機雙人遊戲</option>
+<option>人機遊戲</option>
+<option>同機雙人</option>
 </select>
-<h3>1P 選擇角色</h3>
-<div id="pick0" class="cards"></div>
-<h3 id="label">電腦選擇角色</h3>
-<div id="pick1" class="cards"></div>
-<p>每局 30 秒，碰到就交換身分。逃跑時間較長的人獲勝。</p>
-<button id="start" disabled>圖片載入中…</button>
-<p id="load"></p>
-<small>角色圖片來源 Disney Characters · 非官方遊戲</small>
+
+<p>🔵 1P 選擇角色</p>
+<div id="a"></div>
+
+<p id="op">🔴 電腦選擇角色</p>
+<div id="b"></div>
+
+<p>🌳 繞過樹木，躲避追捕！</p>
+<p>🟫 土路速度100%　🟩 草地速度65%</p>
+
+<button id="go">進入森林</button>
+
+<p>30 秒內，逃跑時間較長的人獲勝。</p>
+
+<details>
+<summary>更換角色圖片</summary>
+<p>先選擇角色，再上傳該角色的圖片。</p>
+<p>1P <input type="file" accept="image/*" id="f0"></p>
+<p>2P <input type="file" accept="image/*" id="f1"></p>
+</details>
 </section>
 
-<section id="game" hidden>
+<main hidden>
 <header>
- <span id="score0"></span>
- <b id="time"></b>
- <span id="score1"></span>
- <button id="pause">暫停</button>
+<span id="s0"></span>
+<b id="time"></b>
+<span id="s1"></span>
+<button id="pause">暫停</button>
 </header>
-<canvas id="field" width="1000" height="580"></canvas>
-<p id="guide"></p>
-</section>
+
+<canvas id="map" width="1400" height="800"></canvas>
+
+<footer id="help"></footer>
+</main>
 
 <aside hidden>
 <article>
- <h2 id="title"></h2>
- <p id="result"></p>
- <button id="again"></button>
- <button id="back">重選角色</button>
+<h2></h2>
+<p id="result"></p>
+<button id="again"></button>
+<button id="back">重選角色</button>
 </article>
 </aside>
-</main>
 
 <script>
 const $=s=>document.querySelector(s);
-const base='https://lumiere-a.akamaihd.net/v1/images/';
 
-const roster=[
- ['維尼','c94eed56a5e84479a2939c9172434567c0147d4f_eae7cbb1.jpeg'],
- ['跳跳虎','tigger-bio_2cb68121.jpeg'],
- ['小豬','9e259a68c3fceb6265860399bfc98fb56e098960_548d9f16.jpeg'],
- ['屹耳','open-uri20150422-20810-11ej849_779819a7_d28d97ff.jpeg'],
- ['瑞比','open-uri20150422-20810-h3cqtt_6e57c0f4_4fb475ee.jpeg'],
- ['袋鼠媽媽與小荳','kangaroo-bio_40e27cb8.jpeg']
+const c=$('#map');
+const g=c.getContext('2d');
+
+const names=[
+ '維尼',
+ '跳跳虎',
+ '小豬',
+ '屹耳',
+ '瑞比',
+ '小荳'
 ];
 
-const pictures=[],ready=[],selected=[0,1],buttons=[[],[]];
-const canvas=$('#field');
-const g=canvas.getContext('2d');
+const boxes=[
+ [262,191,55],
+ [184,211,60],
+ [359,310,51],
+ [414,371,60],
+ [45,170,45],
+ [139,362,43]
+];
+
+const pick=[0,1];
+const icons=[];
+const custom=[];
+const pads=[null,null];
 const keys=new Set();
-const sticks=[null,null];
 
-let state='menu';
+const colors=[
+ '#1264bf',
+ '#ba3b25'
+];
+
+const clamp=(x,a,b)=>
+ Math.min(b,Math.max(a,x));
+
 let duo=false;
-let players=[];
-let ghost=1;
-let left=30;
-let shield=0;
-let last=0;
+let state='menu';
+let p;
+let it;
+let left;
+let safe;
+let last;
+let memory;
+let way;
 
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// =============================
+// 角色選擇
+// =============================
 
-function update(){
- buttons.forEach((list,j)=>{
-  list.forEach((b,i)=>{
-   b.classList.toggle('chosen',selected[j]===i);
+function refresh(){
+
+ for(let i=0;i<2;i++){
+
+  const row=$(i?'#b':'#a');
+
+  row.replaceChildren();
+
+  names.forEach((n,j)=>{
+
+   const b=document.createElement('button');
+
+   const v=document.createElement('canvas');
+
+   v.width=v.height=140;
+
+   v.getContext('2d').drawImage(icons[j],0,0);
+
+   b.append(v,n);
+
+   b.classList.toggle('on',pick[i]===j);
+
+   b.onclick=()=>{
+
+    if(pick[1-i]===j){
+     pick[1-i]=pick[i];
+    }
+
+    pick[i]=j;
+
+    refresh();
+   };
+
+   row.append(b);
   });
- });
-
- const ok=selected.every(i=>ready[i]);
- $('#start').disabled=!ok;
- $('#start').textContent=ok?'開始遊戲':'等待所選角色圖片…';
- $('#load').textContent=ok
-  ?'平板建議橫放，拖曳即可移動。'
-  :'需要網路載入迪士尼圖片，失敗時請重新整理或改選角色。';
+ }
 }
 
-roster.forEach(([name,file],i)=>{
- const image=new Image();
- pictures.push(image);
+names.forEach((n,j)=>{
 
- image.onload=()=>{
-  ready[i]=true;
-  update();
- };
+ const v=document.createElement('canvas');
 
- image.onerror=()=>{
-  ready[i]=false;
-  update();
- };
+ const h=v.getContext('2d');
 
- image.src=base+file+'?width=240';
+ v.width=v.height=140;
 
- for(let j=0;j<2;j++){
-  const b=document.createElement('button');
-  const img=document.createElement('img');
-  img.src=image.src;
-  img.alt=name;
-  b.append(img,document.createTextNode(name));
+ h.fillStyle='#ffe19b';
 
-  b.onclick=()=>{
-   if(selected[1-j]===i){
-    selected[1-j]=selected[j];
-   }
-   selected[j]=i;
-   update();
-  };
+ h.fillRect(0,0,140,140);
 
-  buttons[j].push(b);
-  $('#pick'+j).append(b);
- }
+ h.fillStyle='#403422';
+
+ h.font='bold 36px sans-serif';
+
+ h.textAlign='center';
+
+ h.fillText(n,70,83);
+
+ icons.push(v);
 });
 
-update();
+refresh();
 
-$('#mode').onchange=()=>{
- $('#label').textContent=
-  $('#mode').value==='two'
-   ?'2P 選擇角色'
-   :'電腦選擇角色';
+const photo=new Image();
+
+photo.onload=()=>{
+
+ boxes.forEach(([x,y,r],j)=>{
+
+  if(!custom[j]){
+
+   icons[j].getContext('2d').drawImage(
+    photo,
+    x-r,y-r,
+    2*r,2*r,
+    0,0,140,140
+   );
+  }
+ });
+
+ refresh();
 };
 
-function clear(){
+photo.src='IMG_1857.jpeg';
+
+// 自行更換角色圖片
+
+for(let i=0;i<2;i++){
+
+ $('#f'+i).onchange=e=>{
+
+  const f=e.target.files[0];
+
+  const j=pick[i];
+
+  if(!f)return;
+
+  const img=new Image();
+
+  img.onload=()=>{
+
+   const h=icons[j].getContext('2d');
+
+   const k=140/Math.max(img.width,img.height);
+
+   h.fillStyle='#fff4d8';
+
+   h.fillRect(0,0,140,140);
+
+   h.drawImage(
+    img,
+    (140-img.width*k)/2,
+    (140-img.height*k)/2,
+    img.width*k,
+    img.height*k
+   );
+
+   custom[j]=true;
+
+   refresh();
+
+   URL.revokeObjectURL(img.src);
+  };
+
+  img.src=URL.createObjectURL(f);
+ };
+}
+
+$('#mode').onchange=()=>{
+
+ $('#op').textContent=
+  $('#mode').selectedIndex
+   ?'🔴 2P 選擇角色'
+   :'🔴 電腦選擇角色';
+};
+
+// =============================
+// 森林地圖
+// =============================
+
+// 大樹位置
+
+const trees=[
+ [270,190],
+ [690,165],
+ [1110,190],
+ [440,400],
+ [960,400],
+ [270,610],
+ [710,635],
+ [1110,610]
+];
+
+// 道路起點與終點
+
+const roads=[
+
+ [160,170,1240,170],
+
+ [160,630,1240,630],
+
+ [160,170,160,630],
+
+ [1240,170,1240,630],
+
+ [0,400,1400,400],
+
+ [700,0,700,800],
+
+ [160,170,1240,630],
+
+ [160,630,1240,170]
+];
+
+// 計算點與線段的距離
+
+function dist(x,y,a,b,u,v){
+
+ const dx=u-a;
+ const dy=v-b;
+
+ const t=clamp(
+  ((x-a)*dx+(y-b)*dy)/
+  (dx*dx+dy*dy||1),
+  0,1
+ );
+
+ return Math.hypot(
+  x-a-t*dx,
+  y-b-t*dy
+ );
+}
+
+// 道路判定
+
+const road=q=>
+ roads.some(r=>dist(q.x,q.y,...r)<=60);
+
+// 樹木遮蔽判定
+
+const blocked=(a,b,r=48)=>
+
+ trees.some(([x,y])=>
+
+  dist(
+   x,y,
+   a.x,a.y,
+   b.x,b.y
+  )<r
+ );
+
+// =============================
+// 角色移動及碰撞
+// =============================
+
+function move(q,dx,dy,d){
+
+ const k=d/(Math.hypot(dx,dy)||1);
+
+ q.x=clamp(
+  q.x+dx*k,
+  32,1368
+ );
+
+ q.y=clamp(
+  q.y+dy*k,
+  58,768
+ );
+
+ // 大樹碰撞
+ // 角色無法直接穿越樹幹
+
+ for(const [x,y] of trees){
+
+  const a=q.x-x;
+
+  const b=q.y-y;
+
+  const n=Math.hypot(a,b);
+
+  if(n<74){
+
+   q.x=x+74*a/(n||1);
+
+   q.y=y+74*b/(n||1);
+  }
+ }
+}
+
+// =============================
+// 繪製森林地面
+// =============================
+
+const ground=document.createElement('canvas');
+
+ground.width=1400;
+ground.height=800;
+
+const h=ground.getContext('2d');
+
+function dot(ctx,x,y,r,color){
+
+ ctx.fillStyle=color;
+
+ ctx.beginPath();
+
+ ctx.arc(x,y,r,0,Math.PI*2);
+
+ ctx.fill();
+}
+
+// 草地
+
+h.fillStyle='#9ccc75';
+
+h.fillRect(0,0,1400,800);
+
+// 草地裝飾
+
+for(let i=0;i<1800;i++){
+
+ const x=Math.random()*1400;
+
+ const y=Math.random()*800;
+
+ dot(
+  h,x,y,2,
+  i%13?'#7cb65b':'#fff6ba'
+ );
+}
+
+// 土地道路
+
+h.lineCap='round';
+
+for(const w of [130,120]){
+
+ h.lineWidth=w;
+
+ h.strokeStyle=
+  w===130?'#c2ab71':'#ecd197';
+
+ for(const [x,y,u,v] of roads){
+
+  h.beginPath();
+
+  h.moveTo(x,y);
+
+  h.lineTo(u,v);
+
+  h.stroke();
+ }
+}
+
+// =============================
+// 開始遊戲
+// =============================
+
+function reset(){
+
  keys.clear();
- sticks.fill(null);
+
+ pads.fill(null);
 }
 
 function start(){
- duo=$('#mode').value==='two';
 
- players=[
-  {x:170,y:300,score:0},
-  {x:830,y:300,score:0}
- ];
+ reset();
+
+ duo=!!$('#mode').selectedIndex;
+
+ p=[160,1240].map(x=>({
+
+  x,
+
+  y:400,
+
+  score:0
+ }));
+
+ it=1;
 
  left=30;
- ghost=1;
- shield=0;
+
+ safe=0;
+
+ memory=null;
+
+ way=0;
+
  state='play';
- clear();
+
  last=performance.now();
 
- $('#menu').hidden=true;
- $('#game').hidden=false;
+ $('section').hidden=true;
+
  $('aside').hidden=true;
 
- $('#guide').textContent=duo
-  ?'左半邊拖曳控制 1P，右半邊控制 2P。鍵盤用 WASD／方向鍵。'
-  :'按住畫面往想跑的方向拖曳，也可使用方向鍵或 WASD。';
+ $('main').hidden=false;
+
+ $('#help').textContent=
+
+  (duo
+
+   ?'左半邊1P／右半邊2P · WASD／方向鍵'
+
+   :'拖曳或按方向鍵移動')
+
+  +'　土路100% · 草地65%';
 }
 
-$('#start').onclick=start;
+// =============================
+// 結束及暫停
+// =============================
 
 function stop(done){
- clear();
- state=done?'done':'paused';
 
- const scores=players.map(p=>Math.round(p.score*100));
+ reset();
 
- $('#title').textContent=done
+ state=done?'done':'pause';
+
+ const [a,b]=p.map(
+  q=>Math.round(q.score*100)
+ );
+
+ $('h2').textContent=done
+
   ?(
-   scores[0]===scores[1]
+
+   a===b
+
     ?'平手！'
-    :roster[selected[scores[0]>scores[1]?0:1]][0]+' 獲勝！'
+
+    :'🏆 '+names[pick[a>b?0:1]]+' 獲勝！'
+
   )
+
   :'遊戲暫停';
 
  $('#result').textContent=
-  '逃跑時間　1P '+(scores[0]/100).toFixed(2)+' 秒 ／ '+
-  (duo?'2P':'電腦')+' '+(scores[1]/100).toFixed(2)+' 秒';
 
- $('#again').textContent=done?'再玩一局':'繼續遊戲';
+  '逃跑時間　'+
+
+  (a/100).toFixed(2)+
+
+  ' 秒 ／ '+
+
+  (b/100).toFixed(2)+
+
+  ' 秒';
+
+ $('#again').textContent=
+
+  done?'再玩一局':'繼續遊戲';
+
  $('aside').hidden=false;
 }
 
-function pause(){
- if(state==='play')stop(false);
-}
-
-$('#pause').onclick=pause;
+$('#go').onclick=start;
 
 $('#again').onclick=()=>{
+
  if(state==='done'){
+
   start();
+
  }else{
+
   state='play';
+
   last=performance.now();
+
   $('aside').hidden=true;
  }
 };
 
 $('#back').onclick=()=>{
- clear();
+
  state='menu';
- $('#menu').hidden=false;
- $('#game').hidden=true;
+
+ $('main').hidden=true;
+
  $('aside').hidden=true;
+
+ $('section').hidden=false;
 };
+
+function pause(){
+
+ if(state==='play')stop(false);
+}
+
+$('#pause').onclick=pause;
 
 window.onblur=pause;
 
 document.onvisibilitychange=()=>{
+
  if(document.hidden)pause();
 };
 
+// =============================
+// 鍵盤控制
+// =============================
+
 window.onkeydown=e=>{
+
  if(state!=='play')return;
+
  if(e.key==='Escape')return pause();
 
  if(e.key.startsWith('Arrow')){
+
   e.preventDefault();
  }
 
@@ -251,278 +676,612 @@ window.onkeydown=e=>{
 };
 
 window.onkeyup=e=>{
+
  keys.delete(e.key.toLowerCase());
 };
 
-function point(e){
- const r=canvas.getBoundingClientRect();
+// =============================
+// 平板雙人觸控
+// =============================
+
+function pos(e){
+
+ const r=c.getBoundingClientRect();
+
  return [
-  (e.clientX-r.left)*1000/r.width,
-  (e.clientY-r.top)*580/r.height
+
+  (e.clientX-r.left)*1400/r.width,
+
+  (e.clientY-r.top)*800/r.height
  ];
 }
 
-// 手指按下時固定玩家，跨越中線不會換人。
-canvas.onpointerdown=e=>{
+c.onpointerdown=e=>{
+
  if(state!=='play')return;
 
- const [x,y]=point(e);
- const i=duo&&x>=500?1:0;
+ const [x,y]=pos(e);
 
- if(sticks[i])return;
+ const i=duo&&x>=700?1:0;
 
- canvas.setPointerCapture(e.pointerId);
+ if(pads[i])return;
 
- sticks[i]={
+ c.setPointerCapture(e.pointerId);
+
+ pads[i]={
+
   id:e.pointerId,
+
   x,y,
-  dx:0,
-  dy:0
+
+  u:0,
+
+  v:0
  };
 };
 
-canvas.onpointermove=e=>{
- const s=sticks.find(s=>s&&s.id===e.pointerId);
+c.onpointermove=e=>{
+
+ const s=pads.find(
+
+  z=>z&&z.id===e.pointerId
+ );
+
  if(!s)return;
 
- const [x,y]=point(e);
- const dx=x-s.x;
- const dy=y-s.y;
- const k=Math.max(1,Math.hypot(dx,dy)/50);
+ const [x,y]=pos(e);
 
- s.dx=dx/k;
- s.dy=dy/k;
- s.x=x-s.dx;
- s.y=y-s.dy;
+ const u=x-s.x;
+
+ const v=y-s.y;
+
+ const k=Math.max(
+
+  1,
+
+  Math.hypot(u,v)/65
+ );
+
+ s.u=u/k;
+
+ s.v=v/k;
+
+ s.x=x-s.u;
+
+ s.y=y-s.v;
 };
 
-canvas.onpointerup=
-canvas.onpointercancel=
-canvas.onlostpointercapture=e=>{
- sticks.forEach((s,i)=>{
+c.onpointercancel=
+c.onpointerup=
+c.onlostpointercapture=e=>{
+
+ pads.forEach((s,i)=>{
+
   if(s&&s.id===e.pointerId){
-   sticks[i]=null;
+
+   pads[i]=null;
   }
  });
 };
 
+// =============================
+// 玩家方向
+// =============================
+
 function input(i){
- const s=sticks[i];
+
+ const s=pads[i];
 
  if(s){
-  return Math.hypot(s.dx,s.dy)<5
+
+  return Math.hypot(s.u,s.v)<5
+
    ?[0,0]
-   :[s.dx,s.dy];
+
+   :[s.u,s.v];
  }
 
- const key=(a,b)=>
-  +(keys.has(i?b:a)||(!duo&&keys.has(b)));
+ const k=(a,b)=>
+
+  +(keys.has(i?b:a)||
+
+  (!duo&&keys.has(b)));
 
  return [
-  key('d','arrowright')-key('a','arrowleft'),
-  key('s','arrowdown')-key('w','arrowup')
+
+  k('d','arrowright')-
+
+  k('a','arrowleft'),
+
+  k('s','arrowdown')-
+
+  k('w','arrowup')
  ];
 }
 
-// 電腦追逐玩家，逃跑時選擇較寬敞的方向。
-function computer(){
- const [a,b]=players;
+// =============================
+// 人機遊戲 AI
+// =============================
 
- if(ghost===1){
-  return shield?[0,0]:[a.x-b.x,a.y-b.y];
+// 電腦找不到玩家時的巡邏地點
+
+const patrol=[
+
+ [700,400],
+
+ [1240,170],
+
+ [1240,630],
+
+ [160,630],
+
+ [160,170]
+];
+
+function ai(){
+
+ const [a,b]=p;
+
+ // 能看見玩家時更新位置
+
+ if(!blocked(a,b)){
+
+  memory={
+
+   x:a.x,
+
+   y:a.y
+  };
+
+ }else if(
+
+  memory&&
+
+  Math.hypot(
+
+   memory.x-b.x,
+
+   memory.y-b.y
+
+  )<25
+
+ ){
+
+  // 到達最後看見的位置
+  // 失去玩家後開始巡邏
+
+  memory=null;
  }
 
+ if(it===1&&safe)return [0,0];
+
+ const [x,y]=patrol[way];
+
+ if(Math.hypot(x-b.x,y-b.y)<35){
+
+  way=(way+1)%patrol.length;
+ }
+
+ const goal=memory||{x,y};
+
+ const flee=memory&&it===0;
+
  let best=-Infinity;
+
  let dir=[0,0];
 
- for(let i=0;i<24;i++){
-  const u=Math.cos(i*Math.PI/12);
-  const v=Math.sin(i*Math.PI/12);
+ // 檢查32種移動方向
 
-  const x=clamp(b.x+u*115,60,940);
-  const y=clamp(b.y+v*115,100,510);
+ for(let j=0;j<32;j++){
 
-  const value=
-   Math.hypot(x-a.x,y-a.y)+
-   .4*Math.min(100,x-60,940-x,y-100,510-y)+
-   .3*Math.hypot(x-b.x,y-b.y);
+  const u=Math.cos(j*Math.PI/16);
+
+  const v=Math.sin(j*Math.PI/16);
+
+  const q={
+
+   x:b.x+u*38,
+
+   y:b.y+v*38
+  };
+
+  // 避免撞牆及撞樹
+
+  if(
+
+   q.x<32||
+
+   q.x>1368||
+
+   q.y<58||
+
+   q.y>768||
+
+   blocked(b,q,73.9)
+
+  )continue;
+
+  let value=
+
+   (flee?1:-1)*
+
+   Math.hypot(
+
+    q.x-goal.x,
+
+    q.y-goal.y
+   );
+
+  // 逃跑時避免被逼到角落
+
+  if(flee){
+
+   value+=.45*Math.min(
+
+    120,
+
+    q.x,
+
+    1400-q.x,
+
+    q.y,
+
+    800-q.y
+   );
+  }
+
+  // 優先考慮較快的道路
+
+  if(road(q))value+=5;
+
+  if(b.dir){
+
+   value+=7*(
+
+    u*b.dir[0]+
+
+    v*b.dir[1]
+   );
+  }
 
   if(value>best){
+
    best=value;
+
    dir=[u,v];
   }
  }
 
+ b.dir=dir;
+
  return dir;
 }
 
+// =============================
+// 遊戲核心
+// =============================
+
 function tick(dt){
- dt=Math.min(dt,left);
+
+ dt=Math.min(left,dt);
+
  left-=dt;
- shield=Math.max(0,shield-dt);
 
- players[1-ghost].score+=dt;
+ safe=Math.max(0,safe-dt);
 
- const directions=[
+ // 逃跑的人累積分數
+
+ p[1-it].score+=dt;
+
+ const dirs=[
+
   input(0),
-  duo?input(1):computer()
+
+  duo?input(1):ai()
  ];
 
- players.forEach((p,i)=>{
-  const [x,y]=directions[i];
-  const n=Math.hypot(x,y);
+ p.forEach((q,i)=>{
 
-  const speed=i===1&&!duo
-   ?(ghost===i?230:180)
-   :(ghost===i?300:240);
+  // 鬼的速度比逃跑者快
 
-  const d=n?speed*dt/n:0;
+  const speed=i&&!duo
 
-  p.x=clamp(p.x+x*d,60,940);
-  p.y=clamp(p.y+y*d,100,510);
+   ?(it===i?272:217)
+
+   :(it===i?340:270);
+
+  // 地形速度倍率
+
+  const terrain=road(q)?1:.65;
+
+  move(
+
+   q,
+
+   ...dirs[i],
+
+   speed*dt*terrain
+  );
  });
 
+ const [a,b]=p;
+
+ // 抓人判定
+ // 不允許隔著樹抓到對方
+
  if(
-  !shield&&
+
+  !safe&&
+
+  !blocked(a,b)&&
+
   Math.hypot(
-   players[0].x-players[1].x,
-   players[0].y-players[1].y
-  )<76
+
+   a.x-b.x,
+
+   a.y-b.y
+
+  )<58
+
  ){
-  ghost=1-ghost;
-  shield=1.3;
+
+  it=1-it;
+
+  safe=1.3;
  }
 
  if(left<1e-8){
+
   left=0;
+
   stop(true);
  }
 }
 
-function ellipse(x,y,w,h,color){
- g.fillStyle=color;
- g.beginPath();
- g.ellipse(x,y,w,h,0,0,Math.PI*2);
- g.fill();
-}
+// =============================
+// 繪製遊戲
+// =============================
 
 function draw(){
- // 草地
- g.fillStyle='#b6d480';
- g.fillRect(0,0,1000,580);
 
- // 森林步道
- g.strokeStyle='#e9d49a';
- g.lineWidth=80;
- g.beginPath();
- g.moveTo(0,420);
- g.bezierCurveTo(330,550,650,0,1000,200);
- g.stroke();
+ g.drawImage(ground,0,0);
 
- // 草與花
- for(let i=0;i<130;i++){
-  const x=i*137%1000;
-  const y=i*91%580;
-  ellipse(x,y,2,5,'#739c53');
+ // 雙人觸控區域提示
 
-  if(i%4===0){
-   ellipse(x,y-4,5,5,'#fff8d1');
-   ellipse(x,y-4,2,2,'#edb840');
+ if(duo){
+
+  g.fillStyle='#ffffff77';
+
+  for(let y=0;y<800;y+=30){
+
+   g.fillRect(699,y,3,15);
   }
  }
 
- function tree(x,y){
-  ellipse(x+6,y+12,43,36,'#3b674b55');
-  ellipse(x,y,43,36,'#32623d');
-  ellipse(x-15,y-10,28,25,'#538345');
-  ellipse(x+14,y-17,29,25,'#719c4b');
+ // 樹幹及陰影
+
+ for(const [x,y] of trees){
+
+  dot(g,x+7,y+9,58,'#21452f55');
+
+  dot(g,x,y,48,'#664029');
+
+  dot(g,x,y,39,'#996438');
  }
 
- for(let x=0;x<=1000;x+=58){
-  tree(x,0);
-  tree(x,580);
- }
+ // 繪製角色
 
- for(let y=50;y<580;y+=58){
-  tree(-12,y);
-  tree(1012,y);
- }
+ p.forEach((q,i)=>{
 
- // 雙人觸控區域提示，角色可自由穿越。
- if(duo){
-  g.save();
-  g.setLineDash([8,12]);
-  g.strokeStyle='#fff8';
-  g.lineWidth=2;
-  g.beginPath();
-  g.moveTo(500,40);
-  g.lineTo(500,540);
-  g.stroke();
-  g.restore();
- }
+  const {x,y}=q;
 
- players.forEach((p,i)=>{
-  const color=i?'#c74c34':'#246ab1';
+  // 保護時間顯示白色光圈
 
-  ellipse(p.x,p.y+37,38,10,'#31553555');
+  dot(
 
-  g.fillStyle=color;
-  g.fillRect(p.x-42,p.y-42,84,84);
+   g,x,y,32,
 
-  // 完整顯示官方角色圖。
-  g.drawImage(
-   pictures[selected[i]],
-   p.x-38,p.y-38,76,76
+   safe?'white':colors[i]
   );
 
-  if(shield){
-   g.strokeStyle='white';
-   g.lineWidth=4;
-   g.strokeRect(p.x-45,p.y-45,90,90);
-  }
+  g.save();
 
-  g.fillStyle=color;
-  g.fillRect(p.x-43,p.y-73,86,26);
+  g.beginPath();
+
+  g.arc(x,y,28,0,Math.PI*2);
+
+  g.clip();
+
+  g.drawImage(
+
+   icons[pick[i]],
+
+   x-28,
+
+   y-28,
+
+   56,
+
+   56
+  );
+
+  g.restore();
+
+  // 顯示玩家及鬼的身分
+
+  g.fillStyle=colors[i];
+
+  g.fillRect(
+
+   x-32,
+
+   y-57,
+
+   64,
+
+   24
+  );
+
+  g.textAlign='center';
 
   g.fillStyle='white';
-  g.textAlign='center';
-  g.font='bold 18px sans-serif';
+
+  g.font='bold 19px system-ui';
 
   g.fillText(
-   (i?(duo?'2P':'電腦'):'1P')+
-   (ghost===i?' 鬼':' 逃'),
-   p.x,p.y-54
+
+   (i?'2P':'1P')+
+
+   (i===it?'鬼':'逃'),
+
+   x,
+
+   y-38
   );
 
-  $('#score'+i).textContent=
-   roster[selected[i]][0]+' '+
-   (Math.floor(p.score*10)/10).toFixed(1)+'s';
+  // 顯示目前地形
+
+  $('#s'+i).textContent=
+
+   names[pick[i]]+
+
+   ' '+
+
+   q.score.toFixed(1)+
+
+   '秒 '+
+
+   (road(q)?'土路':'草地');
  });
 
- $('#time').textContent=Math.ceil(left)+' 秒';
+ // 樹冠覆蓋角色
 
- // 浮動虛擬搖桿
- sticks.forEach((s,i)=>{
+ for(const [x,y] of trees){
+
+  const near=p.some(
+
+   q=>Math.hypot(
+
+    q.x-x,
+
+    q.y-y
+
+   )<110
+  );
+
+  // 靠近時半透明
+  // 方便玩家看見自己的位置
+
+  g.globalAlpha=near?.67:1;
+
+  for(let j=0;j<8;j++){
+
+   const u=
+
+    x+39*Math.cos(j*Math.PI/4);
+
+   const v=
+
+    y-15+36*Math.sin(j*Math.PI/4);
+
+   dot(g,u,v,35,'#245b39');
+
+   dot(
+
+    g,
+
+    u-3,
+
+    v-6,
+
+    29,
+
+    j%2?'#448742':'#579b46'
+   );
+  }
+
+  dot(g,x,y-28,45,'#75ae49');
+
+  dot(g,x-12,y-45,21,'#9ac95a');
+
+  g.globalAlpha=1;
+ }
+
+ // 虛擬搖桿
+
+ pads.forEach((s,i)=>{
+
   if(s){
-   ellipse(s.x,s.y,50,50,'#fff8');
-   ellipse(
-    s.x+s.dx,s.y+s.dy,
-    20,20,
-    i?'#c74c34':'#246ab1'
+
+   dot(
+
+    g,
+
+    s.x,
+
+    s.y,
+
+    65,
+
+    '#ffffff66'
+   );
+
+   dot(
+
+    g,
+
+    s.x+s.u,
+
+    s.y+s.v,
+
+    25,
+
+    colors[i]+'aa'
    );
   }
  });
+
+ // 剩餘時間與遮蔽提示
+
+ $('#time').textContent=
+
+  Math.ceil(left)+
+
+  '秒'+
+
+  (!duo&&blocked(...p)
+
+   ?' · 🌳遮蔽'
+
+   :'');
 }
 
+// =============================
+// 遊戲更新循環
+// =============================
+
 function frame(now){
+
  if(state==='play'){
-  let delta=clamp((now-last)/1000,0,.25);
+
+  let t=clamp(
+
+   (now-last)/1000,
+
+   0,
+
+   .25
+  );
+
   last=now;
 
-  while(delta>0&&state==='play'){
-   const dt=Math.min(delta,1/90);
+  while(t>0&&state==='play'){
+
+   const dt=Math.min(t,1/90);
+
    tick(dt);
-   delta-=dt;
+
+   t-=dt;
   }
 
   draw();
