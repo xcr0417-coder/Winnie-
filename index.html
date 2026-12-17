@@ -1,1 +1,165 @@
-
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>泳池鬼抓人</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff4d8;color:#163d54;font:bold 18px system-ui;text-align:center;user-select:none;-webkit-user-select:none}
+main{width:min(96vw,112vh,850px);margin:auto}
+h1{margin:1vh;font-size:clamp(23px,5vh,40px)}
+header{display:flex;justify-content:space-between;align-items:center;font-size:clamp(14px,3vh,21px)}
+button{background:#ffca52;color:#193952;font:inherit;border:2px solid;border-radius:24px;padding:7px 18px;box-shadow:0 3px #193952;cursor:pointer}
+section{position:relative;margin:12px 0}
+canvas{display:block;width:100%;border:6px solid white;border-radius:22px;box-shadow:0 5px #238fa7;touch-action:none;-webkit-touch-callout:none}
+article{position:absolute;inset:0;display:grid;place-content:center;background:#164c6226;border-radius:22px}
+article[hidden]{display:none}
+div{background:#fffdf1;border:3px solid;border-radius:22px;padding:12px 20px 18px;box-shadow:0 5px #164c62}
+strong{font-size:clamp(19px,4vw,28px)}
+p,footer{font-size:clamp(13px,2.5vw,17px)}
+p{margin:8px 0 14px}
+</style>
+<main>
+<h1>泳池鬼抓人</h1>
+<header><span id="time">30 秒</span><span id="role">你是小熊</span><button id="pause" disabled>暫停</button></header>
+<section>
+<canvas width="900" height="540"></canvas>
+<article><div><strong>小熊快跑！</strong><p>逃滿 20 秒就贏，被抓就追小鴨！</p><button id="play">開始遊戲</button></div></article>
+</section>
+<footer>按住泳池拖曳移動　｜　電腦可用方向鍵或 WASD</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s), c=$('canvas'), g=c.getContext('2d')
+const bear={x:120,y:270}, duck={x:780,y:270}, keys=new Set()
+let state='ready', target=null, it=false, safe=0, left=30, score=0, last=0
+const limit=(x,a,b)=>Math.max(a,Math.min(b,x))
+function clearInput(){keys.clear();target=null}
+function menu(title,msg,label){
+  $('strong').textContent=title
+  $('p').textContent=msg
+  $('#play').textContent=label
+  $('article').hidden=false
+  $('#pause').disabled=true
+  clearInput()
+}
+$('#play').onclick=()=>{
+  if(state!=='paused'){
+    bear.x=120;duck.x=780;bear.y=duck.y=270
+    left=30;score=safe=0;it=false
+  }
+  state='running';last=performance.now()
+  $('article').hidden=true
+  $('#pause').disabled=false
+  $('#play').blur()
+}
+function pause(){
+  if(state!=='running')return
+  state='paused'
+  menu('休息一下','已逃 '+score.toFixed(1)+' 秒','繼續遊戲')
+}
+$('#pause').onclick=pause
+window.onblur=pause
+document.onvisibilitychange=()=>{if(document.hidden)pause()}
+window.onkeydown=e=>{
+  if(state!=='running')return
+  if(e.key==='Escape')return pause()
+  if(e.key.startsWith('Arrow'))e.preventDefault()
+  keys.add(e.key.toLowerCase())
+}
+window.onkeyup=e=>keys.delete(e.key.toLowerCase())
+function aim(e){
+  const r=c.getBoundingClientRect()
+  target={x:(e.clientX-r.left-c.clientLeft)*900/c.clientWidth,
+          y:(e.clientY-r.top-c.clientTop)*540/c.clientHeight}
+}
+c.onpointerdown=e=>{
+  if(e.isPrimary&&state==='running'){c.setPointerCapture(e.pointerId);aim(e)}
+}
+c.onpointermove=e=>{if(e.isPrimary&&target)aim(e)}
+c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{if(e.isPrimary)target=null}
+function move(p,x,y,d){
+  const n=Math.hypot(x,y)||1
+  p.x=limit(p.x+x*d/n,42,858)
+  p.y=limit(p.y+y*d/n,48,492)
+}
+const down=(a,b)=>Number(keys.has(a)||keys.has(b))
+function tick(dt){
+  dt=Math.min(dt,left)
+  left-=dt
+  if(!it)score=Math.min(30,score+dt+1e-12)
+  safe=Math.max(0,safe-dt)
+  let x=down('arrowright','d')-down('arrowleft','a')
+  let y=down('arrowdown','s')-down('arrowup','w')
+  let step=(it?320:260)*dt
+  if(target){
+    x=target.x-bear.x;y=target.y-bear.y
+    step=Math.min(step,Math.hypot(x,y))
+  }
+  move(bear,x,y,step)
+  x=bear.x-duck.x;y=bear.y-duck.y
+  if(it){
+    move(duck,-x+(450-duck.x)*.24,-y+(270-duck.y)*.24,185*dt)
+  }else if(!safe)move(duck,x,y,(168+2*(30-left))*dt)
+  if(!safe&&Math.hypot(bear.x-duck.x,bear.y-duck.y)<65){
+    it=!it;safe=1.25
+  }
+  if(left<1e-9){
+    left=0
+    state='done'
+    menu(score>=20?'小熊獲勝！':'再挑戰一次！','逃了 '+(Math.floor(score*10)/10).toFixed(1)+' 秒，目標 20 秒','再玩一局')
+  }
+}
+function oval(x,y,w,h,color){
+  g.fillStyle=color;g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()
+}
+function swimmer(p,b,t){
+  const fur=b?'#a86442':'#ffdb50', ink='#382d37'
+  g.save();g.translate(p.x,p.y+Math.sin(t*4+(b?0:3))*2)
+  oval(0,14,39,29,'#188ba8')
+  oval(0,8,39,30,b?'#ff735c':'#7657c7')
+  for(let i of [-1,1]){
+    oval(i*31,9,7,10,'white')
+    if(b){
+      oval(i*21,-25,12,12,fur)
+      oval(i*21,-25,7,7,'#ffb198')
+    }
+  }
+  oval(0,-7,29,26,fur)
+  if(b){oval(0,3,15,11,'#ffe0b2');oval(0,0,6,4,ink)}
+  else oval(0,3,13,6,'#ff8637')
+  for(let i of [-1,1]){
+    if(b)oval(i*12,-11,10,9,'#7fffe4')
+    oval(i*12,-11,4,5,ink);oval(i*12-1,-13,1.5,1.5,'white')
+    oval(i*19,1,4,2,'#fa947e')
+  }
+  if(b===it){
+    g.strokeStyle=safe?'white':'#ed3651';g.lineWidth=4
+    g.beginPath();g.arc(0,0,42,0,7);g.stroke()
+  }
+  g.restore()
+}
+function frame(ms){
+  const dt=Math.max(0,Math.min(.1,(ms-last)/1000)),t=ms/1000
+  last=ms
+  if(state==='running')tick(dt)
+  g.fillStyle='#52d4e5';g.fillRect(0,0,900,540)
+  g.fillStyle='#ffffff24'
+  for(let i=0;i<900;i+=60){g.fillRect(i,0,2,540);g.fillRect(0,i,900,2)}
+  for(let i=0;i<42;i++){
+    const x=(i*157+t*12)%940-20,y=30+i*113%480
+    oval(x,y,14,3,'#ffffff73');oval(x,y-2,14,3,'#52d4e5')
+  }
+  for(let i=0;i<900;i+=30){
+    g.fillStyle=i%60?'#fffef3':'#ff826b'
+    g.fillRect(i,0,30,8);g.fillRect(i,532,30,8)
+  }
+  swimmer(duck,false,t);swimmer(bear,true,t)
+  if(state!=='ready'){
+    $('#time').textContent=Math.ceil(left-1e-9)+' 秒'
+    $('#role').textContent=(it?'追小鴨！':'快逃！')+' '+Math.floor(score)+' / 20 秒'
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</html>
