@@ -2,164 +2,535 @@
 <html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>泳池鬼抓人</title>
+<title>維尼森林鬼抓人</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#fff4d8;color:#163d54;font:bold 18px system-ui;text-align:center;user-select:none;-webkit-user-select:none}
-main{width:min(96vw,112vh,850px);margin:auto}
-h1{margin:1vh;font-size:clamp(23px,5vh,40px)}
-header{display:flex;justify-content:space-between;align-items:center;font-size:clamp(14px,3vh,21px)}
-button{background:#ffca52;color:#193952;font:inherit;border:2px solid;border-radius:24px;padding:7px 18px;box-shadow:0 3px #193952;cursor:pointer}
-section{position:relative;margin:12px 0}
-canvas{display:block;width:100%;border:6px solid white;border-radius:22px;box-shadow:0 5px #238fa7;touch-action:none;-webkit-touch-callout:none}
-article{position:absolute;inset:0;display:grid;place-content:center;background:#164c6226;border-radius:22px}
-article[hidden]{display:none}
-div{background:#fffdf1;border:3px solid;border-radius:22px;padding:12px 20px 18px;box-shadow:0 5px #164c62}
-strong{font-size:clamp(19px,4vw,28px)}
-p,footer{font-size:clamp(13px,2.5vw,17px)}
-p{margin:8px 0 14px}
+body{margin:0;background:#204d38;color:#fff5db;font:bold 16px system-ui;text-align:center}
+main{max-width:1000px;margin:auto;padding:12px}
+h1{margin:8px}
+button,select{font:inherit;padding:10px;border:0;border-radius:12px;cursor:pointer}
+button{background:#ffc854;color:#352e19}
+#menu{background:#fff3da;color:#284833;padding:14px;border-radius:20px}
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px 0}
+.cards button{background:#e8dbbc;padding:4px;font-size:13px}
+.cards img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:10px}
+.cards .chosen{outline:4px solid #3288cf;background:#d9eaff}
+h3{margin:12px 0 5px}
+#field{width:100%;display:block;border-radius:18px;touch-action:none}
+header{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+header button{padding:6px}
+p{font-size:14px}
+[hidden]{display:none!important}
+aside{position:fixed;inset:0;background:#0008;display:grid;place-items:center}
+article{background:#fff3da;color:#284833;padding:24px;border-radius:20px}
+@media(max-width:550px){
+ .cards{grid-template-columns:repeat(3,1fr)}
+ .cards img{max-height:100px}
+ header{font-size:13px}
+}
 </style>
 <main>
-<h1>泳池鬼抓人</h1>
-<header><span id="time">30 秒</span><span id="role">你是小熊</span><button id="pause" disabled>暫停</button></header>
-<section>
-<canvas width="900" height="540"></canvas>
-<article><div><strong>小熊快跑！</strong><p>逃滿 20 秒就贏，被抓就追小鴨！</p><button id="play">開始遊戲</button></div></article>
+<h1>維尼森林鬼抓人</h1>
+<section id="menu">
+<select id="mode">
+ <option value="ai">人機遊戲</option>
+ <option value="two">同機雙人遊戲</option>
+</select>
+<h3>1P 選擇角色</h3>
+<div id="pick0" class="cards"></div>
+<h3 id="label">電腦選擇角色</h3>
+<div id="pick1" class="cards"></div>
+<p>每局 30 秒，碰到就交換身分。逃跑時間較長的人獲勝。</p>
+<button id="start" disabled>圖片載入中…</button>
+<p id="load"></p>
+<small>角色圖片來源 Disney Characters · 非官方遊戲</small>
 </section>
-<footer>按住泳池拖曳移動　｜　電腦可用方向鍵或 WASD</footer>
+
+<section id="game" hidden>
+<header>
+ <span id="score0"></span>
+ <b id="time"></b>
+ <span id="score1"></span>
+ <button id="pause">暫停</button>
+</header>
+<canvas id="field" width="1000" height="580"></canvas>
+<p id="guide"></p>
+</section>
+
+<aside hidden>
+<article>
+ <h2 id="title"></h2>
+ <p id="result"></p>
+ <button id="again"></button>
+ <button id="back">重選角色</button>
+</article>
+</aside>
 </main>
+
 <script>
-const $=s=>document.querySelector(s), c=$('canvas'), g=c.getContext('2d')
-const bear={x:120,y:270}, duck={x:780,y:270}, keys=new Set()
-let state='ready', target=null, it=false, safe=0, left=30, score=0, last=0
-const limit=(x,a,b)=>Math.max(a,Math.min(b,x))
-function clearInput(){keys.clear();target=null}
-function menu(title,msg,label){
-  $('strong').textContent=title
-  $('p').textContent=msg
-  $('#play').textContent=label
-  $('article').hidden=false
-  $('#pause').disabled=true
-  clearInput()
+const $=s=>document.querySelector(s);
+const base='https://lumiere-a.akamaihd.net/v1/images/';
+
+const roster=[
+ ['維尼','c94eed56a5e84479a2939c9172434567c0147d4f_eae7cbb1.jpeg'],
+ ['跳跳虎','tigger-bio_2cb68121.jpeg'],
+ ['小豬','9e259a68c3fceb6265860399bfc98fb56e098960_548d9f16.jpeg'],
+ ['屹耳','open-uri20150422-20810-11ej849_779819a7_d28d97ff.jpeg'],
+ ['瑞比','open-uri20150422-20810-h3cqtt_6e57c0f4_4fb475ee.jpeg'],
+ ['袋鼠媽媽與小荳','kangaroo-bio_40e27cb8.jpeg']
+];
+
+const pictures=[],ready=[],selected=[0,1],buttons=[[],[]];
+const canvas=$('#field');
+const g=canvas.getContext('2d');
+const keys=new Set();
+const sticks=[null,null];
+
+let state='menu';
+let duo=false;
+let players=[];
+let ghost=1;
+let left=30;
+let shield=0;
+let last=0;
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function update(){
+ buttons.forEach((list,j)=>{
+  list.forEach((b,i)=>{
+   b.classList.toggle('chosen',selected[j]===i);
+  });
+ });
+
+ const ok=selected.every(i=>ready[i]);
+ $('#start').disabled=!ok;
+ $('#start').textContent=ok?'開始遊戲':'等待所選角色圖片…';
+ $('#load').textContent=ok
+  ?'平板建議橫放，拖曳即可移動。'
+  :'需要網路載入迪士尼圖片，失敗時請重新整理或改選角色。';
 }
-$('#play').onclick=()=>{
-  if(state!=='paused'){
-    bear.x=120;duck.x=780;bear.y=duck.y=270
-    left=30;score=safe=0;it=false
-  }
-  state='running';last=performance.now()
-  $('article').hidden=true
-  $('#pause').disabled=false
-  $('#play').blur()
+
+roster.forEach(([name,file],i)=>{
+ const image=new Image();
+ pictures.push(image);
+
+ image.onload=()=>{
+  ready[i]=true;
+  update();
+ };
+
+ image.onerror=()=>{
+  ready[i]=false;
+  update();
+ };
+
+ image.src=base+file+'?width=240';
+
+ for(let j=0;j<2;j++){
+  const b=document.createElement('button');
+  const img=document.createElement('img');
+  img.src=image.src;
+  img.alt=name;
+  b.append(img,document.createTextNode(name));
+
+  b.onclick=()=>{
+   if(selected[1-j]===i){
+    selected[1-j]=selected[j];
+   }
+   selected[j]=i;
+   update();
+  };
+
+  buttons[j].push(b);
+  $('#pick'+j).append(b);
+ }
+});
+
+update();
+
+$('#mode').onchange=()=>{
+ $('#label').textContent=
+  $('#mode').value==='two'
+   ?'2P 選擇角色'
+   :'電腦選擇角色';
+};
+
+function clear(){
+ keys.clear();
+ sticks.fill(null);
 }
+
+function start(){
+ duo=$('#mode').value==='two';
+
+ players=[
+  {x:170,y:300,score:0},
+  {x:830,y:300,score:0}
+ ];
+
+ left=30;
+ ghost=1;
+ shield=0;
+ state='play';
+ clear();
+ last=performance.now();
+
+ $('#menu').hidden=true;
+ $('#game').hidden=false;
+ $('aside').hidden=true;
+
+ $('#guide').textContent=duo
+  ?'左半邊拖曳控制 1P，右半邊控制 2P。鍵盤用 WASD／方向鍵。'
+  :'按住畫面往想跑的方向拖曳，也可使用方向鍵或 WASD。';
+}
+
+$('#start').onclick=start;
+
+function stop(done){
+ clear();
+ state=done?'done':'paused';
+
+ const scores=players.map(p=>Math.round(p.score*100));
+
+ $('#title').textContent=done
+  ?(
+   scores[0]===scores[1]
+    ?'平手！'
+    :roster[selected[scores[0]>scores[1]?0:1]][0]+' 獲勝！'
+  )
+  :'遊戲暫停';
+
+ $('#result').textContent=
+  '逃跑時間　1P '+(scores[0]/100).toFixed(2)+' 秒 ／ '+
+  (duo?'2P':'電腦')+' '+(scores[1]/100).toFixed(2)+' 秒';
+
+ $('#again').textContent=done?'再玩一局':'繼續遊戲';
+ $('aside').hidden=false;
+}
+
 function pause(){
-  if(state!=='running')return
-  state='paused'
-  menu('休息一下','已逃 '+score.toFixed(1)+' 秒','繼續遊戲')
+ if(state==='play')stop(false);
 }
-$('#pause').onclick=pause
-window.onblur=pause
-document.onvisibilitychange=()=>{if(document.hidden)pause()}
+
+$('#pause').onclick=pause;
+
+$('#again').onclick=()=>{
+ if(state==='done'){
+  start();
+ }else{
+  state='play';
+  last=performance.now();
+  $('aside').hidden=true;
+ }
+};
+
+$('#back').onclick=()=>{
+ clear();
+ state='menu';
+ $('#menu').hidden=false;
+ $('#game').hidden=true;
+ $('aside').hidden=true;
+};
+
+window.onblur=pause;
+
+document.onvisibilitychange=()=>{
+ if(document.hidden)pause();
+};
+
 window.onkeydown=e=>{
-  if(state!=='running')return
-  if(e.key==='Escape')return pause()
-  if(e.key.startsWith('Arrow'))e.preventDefault()
-  keys.add(e.key.toLowerCase())
+ if(state!=='play')return;
+ if(e.key==='Escape')return pause();
+
+ if(e.key.startsWith('Arrow')){
+  e.preventDefault();
+ }
+
+ keys.add(e.key.toLowerCase());
+};
+
+window.onkeyup=e=>{
+ keys.delete(e.key.toLowerCase());
+};
+
+function point(e){
+ const r=canvas.getBoundingClientRect();
+ return [
+  (e.clientX-r.left)*1000/r.width,
+  (e.clientY-r.top)*580/r.height
+ ];
 }
-window.onkeyup=e=>keys.delete(e.key.toLowerCase())
-function aim(e){
-  const r=c.getBoundingClientRect()
-  target={x:(e.clientX-r.left-c.clientLeft)*900/c.clientWidth,
-          y:(e.clientY-r.top-c.clientTop)*540/c.clientHeight}
+
+// 手指按下時固定玩家，跨越中線不會換人。
+canvas.onpointerdown=e=>{
+ if(state!=='play')return;
+
+ const [x,y]=point(e);
+ const i=duo&&x>=500?1:0;
+
+ if(sticks[i])return;
+
+ canvas.setPointerCapture(e.pointerId);
+
+ sticks[i]={
+  id:e.pointerId,
+  x,y,
+  dx:0,
+  dy:0
+ };
+};
+
+canvas.onpointermove=e=>{
+ const s=sticks.find(s=>s&&s.id===e.pointerId);
+ if(!s)return;
+
+ const [x,y]=point(e);
+ const dx=x-s.x;
+ const dy=y-s.y;
+ const k=Math.max(1,Math.hypot(dx,dy)/50);
+
+ s.dx=dx/k;
+ s.dy=dy/k;
+ s.x=x-s.dx;
+ s.y=y-s.dy;
+};
+
+canvas.onpointerup=
+canvas.onpointercancel=
+canvas.onlostpointercapture=e=>{
+ sticks.forEach((s,i)=>{
+  if(s&&s.id===e.pointerId){
+   sticks[i]=null;
+  }
+ });
+};
+
+function input(i){
+ const s=sticks[i];
+
+ if(s){
+  return Math.hypot(s.dx,s.dy)<5
+   ?[0,0]
+   :[s.dx,s.dy];
+ }
+
+ const key=(a,b)=>
+  +(keys.has(i?b:a)||(!duo&&keys.has(b)));
+
+ return [
+  key('d','arrowright')-key('a','arrowleft'),
+  key('s','arrowdown')-key('w','arrowup')
+ ];
 }
-c.onpointerdown=e=>{
-  if(e.isPrimary&&state==='running'){c.setPointerCapture(e.pointerId);aim(e)}
+
+// 電腦追逐玩家，逃跑時選擇較寬敞的方向。
+function computer(){
+ const [a,b]=players;
+
+ if(ghost===1){
+  return shield?[0,0]:[a.x-b.x,a.y-b.y];
+ }
+
+ let best=-Infinity;
+ let dir=[0,0];
+
+ for(let i=0;i<24;i++){
+  const u=Math.cos(i*Math.PI/12);
+  const v=Math.sin(i*Math.PI/12);
+
+  const x=clamp(b.x+u*115,60,940);
+  const y=clamp(b.y+v*115,100,510);
+
+  const value=
+   Math.hypot(x-a.x,y-a.y)+
+   .4*Math.min(100,x-60,940-x,y-100,510-y)+
+   .3*Math.hypot(x-b.x,y-b.y);
+
+  if(value>best){
+   best=value;
+   dir=[u,v];
+  }
+ }
+
+ return dir;
 }
-c.onpointermove=e=>{if(e.isPrimary&&target)aim(e)}
-c.onpointerup=c.onpointercancel=c.onlostpointercapture=e=>{if(e.isPrimary)target=null}
-function move(p,x,y,d){
-  const n=Math.hypot(x,y)||1
-  p.x=limit(p.x+x*d/n,42,858)
-  p.y=limit(p.y+y*d/n,48,492)
-}
-const down=(a,b)=>Number(keys.has(a)||keys.has(b))
+
 function tick(dt){
-  dt=Math.min(dt,left)
-  left-=dt
-  if(!it)score=Math.min(30,score+dt+1e-12)
-  safe=Math.max(0,safe-dt)
-  let x=down('arrowright','d')-down('arrowleft','a')
-  let y=down('arrowdown','s')-down('arrowup','w')
-  let step=(it?320:260)*dt
-  if(target){
-    x=target.x-bear.x;y=target.y-bear.y
-    step=Math.min(step,Math.hypot(x,y))
-  }
-  move(bear,x,y,step)
-  x=bear.x-duck.x;y=bear.y-duck.y
-  if(it){
-    move(duck,-x+(450-duck.x)*.24,-y+(270-duck.y)*.24,185*dt)
-  }else if(!safe)move(duck,x,y,(168+2*(30-left))*dt)
-  if(!safe&&Math.hypot(bear.x-duck.x,bear.y-duck.y)<65){
-    it=!it;safe=1.25
-  }
-  if(left<1e-9){
-    left=0
-    state='done'
-    menu(score>=20?'小熊獲勝！':'再挑戰一次！','逃了 '+(Math.floor(score*10)/10).toFixed(1)+' 秒，目標 20 秒','再玩一局')
-  }
+ dt=Math.min(dt,left);
+ left-=dt;
+ shield=Math.max(0,shield-dt);
+
+ players[1-ghost].score+=dt;
+
+ const directions=[
+  input(0),
+  duo?input(1):computer()
+ ];
+
+ players.forEach((p,i)=>{
+  const [x,y]=directions[i];
+  const n=Math.hypot(x,y);
+
+  const speed=i===1&&!duo
+   ?(ghost===i?230:180)
+   :(ghost===i?300:240);
+
+  const d=n?speed*dt/n:0;
+
+  p.x=clamp(p.x+x*d,60,940);
+  p.y=clamp(p.y+y*d,100,510);
+ });
+
+ if(
+  !shield&&
+  Math.hypot(
+   players[0].x-players[1].x,
+   players[0].y-players[1].y
+  )<76
+ ){
+  ghost=1-ghost;
+  shield=1.3;
+ }
+
+ if(left<1e-8){
+  left=0;
+  stop(true);
+ }
 }
-function oval(x,y,w,h,color){
-  g.fillStyle=color;g.beginPath();g.ellipse(x,y,w,h,0,0,7);g.fill()
+
+function ellipse(x,y,w,h,color){
+ g.fillStyle=color;
+ g.beginPath();
+ g.ellipse(x,y,w,h,0,0,Math.PI*2);
+ g.fill();
 }
-function swimmer(p,b,t){
-  const fur=b?'#a86442':'#ffdb50', ink='#382d37'
-  g.save();g.translate(p.x,p.y+Math.sin(t*4+(b?0:3))*2)
-  oval(0,14,39,29,'#188ba8')
-  oval(0,8,39,30,b?'#ff735c':'#7657c7')
-  for(let i of [-1,1]){
-    oval(i*31,9,7,10,'white')
-    if(b){
-      oval(i*21,-25,12,12,fur)
-      oval(i*21,-25,7,7,'#ffb198')
-    }
+
+function draw(){
+ // 草地
+ g.fillStyle='#b6d480';
+ g.fillRect(0,0,1000,580);
+
+ // 森林步道
+ g.strokeStyle='#e9d49a';
+ g.lineWidth=80;
+ g.beginPath();
+ g.moveTo(0,420);
+ g.bezierCurveTo(330,550,650,0,1000,200);
+ g.stroke();
+
+ // 草與花
+ for(let i=0;i<130;i++){
+  const x=i*137%1000;
+  const y=i*91%580;
+  ellipse(x,y,2,5,'#739c53');
+
+  if(i%4===0){
+   ellipse(x,y-4,5,5,'#fff8d1');
+   ellipse(x,y-4,2,2,'#edb840');
   }
-  oval(0,-7,29,26,fur)
-  if(b){oval(0,3,15,11,'#ffe0b2');oval(0,0,6,4,ink)}
-  else oval(0,3,13,6,'#ff8637')
-  for(let i of [-1,1]){
-    if(b)oval(i*12,-11,10,9,'#7fffe4')
-    oval(i*12,-11,4,5,ink);oval(i*12-1,-13,1.5,1.5,'white')
-    oval(i*19,1,4,2,'#fa947e')
+ }
+
+ function tree(x,y){
+  ellipse(x+6,y+12,43,36,'#3b674b55');
+  ellipse(x,y,43,36,'#32623d');
+  ellipse(x-15,y-10,28,25,'#538345');
+  ellipse(x+14,y-17,29,25,'#719c4b');
+ }
+
+ for(let x=0;x<=1000;x+=58){
+  tree(x,0);
+  tree(x,580);
+ }
+
+ for(let y=50;y<580;y+=58){
+  tree(-12,y);
+  tree(1012,y);
+ }
+
+ // 雙人觸控區域提示，角色可自由穿越。
+ if(duo){
+  g.save();
+  g.setLineDash([8,12]);
+  g.strokeStyle='#fff8';
+  g.lineWidth=2;
+  g.beginPath();
+  g.moveTo(500,40);
+  g.lineTo(500,540);
+  g.stroke();
+  g.restore();
+ }
+
+ players.forEach((p,i)=>{
+  const color=i?'#c74c34':'#246ab1';
+
+  ellipse(p.x,p.y+37,38,10,'#31553555');
+
+  g.fillStyle=color;
+  g.fillRect(p.x-42,p.y-42,84,84);
+
+  // 完整顯示官方角色圖。
+  g.drawImage(
+   pictures[selected[i]],
+   p.x-38,p.y-38,76,76
+  );
+
+  if(shield){
+   g.strokeStyle='white';
+   g.lineWidth=4;
+   g.strokeRect(p.x-45,p.y-45,90,90);
   }
-  if(b===it){
-    g.strokeStyle=safe?'white':'#ed3651';g.lineWidth=4
-    g.beginPath();g.arc(0,0,42,0,7);g.stroke()
+
+  g.fillStyle=color;
+  g.fillRect(p.x-43,p.y-73,86,26);
+
+  g.fillStyle='white';
+  g.textAlign='center';
+  g.font='bold 18px sans-serif';
+
+  g.fillText(
+   (i?(duo?'2P':'電腦'):'1P')+
+   (ghost===i?' 鬼':' 逃'),
+   p.x,p.y-54
+  );
+
+  $('#score'+i).textContent=
+   roster[selected[i]][0]+' '+
+   (Math.floor(p.score*10)/10).toFixed(1)+'s';
+ });
+
+ $('#time').textContent=Math.ceil(left)+' 秒';
+
+ // 浮動虛擬搖桿
+ sticks.forEach((s,i)=>{
+  if(s){
+   ellipse(s.x,s.y,50,50,'#fff8');
+   ellipse(
+    s.x+s.dx,s.y+s.dy,
+    20,20,
+    i?'#c74c34':'#246ab1'
+   );
   }
-  g.restore()
+ });
 }
-function frame(ms){
-  const dt=Math.max(0,Math.min(.1,(ms-last)/1000)),t=ms/1000
-  last=ms
-  if(state==='running')tick(dt)
-  g.fillStyle='#52d4e5';g.fillRect(0,0,900,540)
-  g.fillStyle='#ffffff24'
-  for(let i=0;i<900;i+=60){g.fillRect(i,0,2,540);g.fillRect(0,i,900,2)}
-  for(let i=0;i<42;i++){
-    const x=(i*157+t*12)%940-20,y=30+i*113%480
-    oval(x,y,14,3,'#ffffff73');oval(x,y-2,14,3,'#52d4e5')
+
+function frame(now){
+ if(state==='play'){
+  let delta=clamp((now-last)/1000,0,.25);
+  last=now;
+
+  while(delta>0&&state==='play'){
+   const dt=Math.min(delta,1/90);
+   tick(dt);
+   delta-=dt;
   }
-  for(let i=0;i<900;i+=30){
-    g.fillStyle=i%60?'#fffef3':'#ff826b'
-    g.fillRect(i,0,30,8);g.fillRect(i,532,30,8)
-  }
-  swimmer(duck,false,t);swimmer(bear,true,t)
-  if(state!=='ready'){
-    $('#time').textContent=Math.ceil(left-1e-9)+' 秒'
-    $('#role').textContent=(it?'追小鴨！':'快逃！')+' '+Math.floor(score)+' / 20 秒'
-  }
-  requestAnimationFrame(frame)
+
+  draw();
+ }
+
+ requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame)
+
+requestAnimationFrame(frame);
 </script>
 </html>
